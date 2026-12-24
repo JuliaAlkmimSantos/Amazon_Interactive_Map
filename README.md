@@ -19,7 +19,7 @@ one of those areas.
 | Layer | Source | What it shows |
 |---|---|---|
 | Indigenous lands | FUNAI | Official boundaries, in green |
-| Forest loss 2001–2025 | Hansen et al., Global Forest Change v1.13 (`UMD/hansen/global_forest_change_2025_v1_13`) | Every 30 m pixel that lost tree cover, in white. Off by default, because it hides the other layers |
+| Forest loss 2001–2025 | Hansen et al., Global Forest Change v1.13 (`UMD/hansen/global_forest_change_2025_v1_13`) | Every 30 m pixel that lost tree cover, in white. Drawn underneath every other layer, as the backdrop |
 | Pasture, year first detected | MapBiomas Collection 9 | Pasture shaded from 1985 (pale yellow) to 2022 (dark red) |
 | Mining areas, 2023 | MapBiomas Collection 9, mined substance | Industrial and artisanal mining, by metals, non-metals and precious stones |
 | Outside the Legal Amazon | Legal Amazon limits | Greyed out |
@@ -28,9 +28,9 @@ one of those areas.
 
 The app as rebuilt in 2026:
 
-![The whole Legal Amazon: Indigenous lands in green, pasture by year first detected, mining areas ringed in black](figures/app_2026/map_overview.jpg)
+![The whole Legal Amazon: forest loss in white underneath Indigenous lands in green, pasture by year first detected, and mining areas ringed in black](figures/app_2026/map_overview.jpg)
 
-| Tapajós: the artisanal gold-mining belt between Indigenous lands | Rondônia with forest loss on: clearing reaching the Indigenous lands |
+| Tapajós: the artisanal gold-mining belt between Indigenous lands | Rondônia: forest loss (white) around the Indigenous lands, mostly turned to pasture |
 |---|---|
 | ![Tapajós gold mining](figures/app_2026/map_tapajos_mining.jpg) | ![Rondônia forest loss](figures/app_2026/map_forest_loss_rondonia.jpg) |
 

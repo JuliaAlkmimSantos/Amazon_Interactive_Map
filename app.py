@@ -82,13 +82,14 @@ def build_layers() -> dict:
     outside = ee.Image(1).byte().updateMask(inside.unmask(0).Not())
     border = ee.Image().byte().paint(limits, 1, 2)
 
+    # Listed bottom to top: forest loss is the backdrop, everything else draws over it.
     return {
+        "Forest loss 2001-2025 (Hansen)": (loss, {"palette": ["ffffff"]}),
         "Outside the Legal Amazon": (outside, {"palette": ["6d6d6d"], "opacity": 0.6}),
         "Indigenous lands": (lands_img, {"palette": ["8baf2c"], "opacity": 0.65}),
         "Indigenous land borders": (lands_edge, {"palette": ["c5e17a"]}),
         "Pasture (year first detected)": (pasture, {"min": PASTURE_YEARS[0], "max": PASTURE_YEARS[1],
                                                    "palette": PASTURE_PALETTE}),
-        "Forest loss 2001-2025 (Hansen)": (loss, {"palette": ["ffffff"]}),
         "Mining areas 2023": (mining, {}),  # already an RGB image (colours plus ring)
         "Legal Amazon border": (border, {"palette": ["000000"]}),
     }
@@ -104,7 +105,7 @@ def tile_urls() -> dict:
     return out
 
 
-DEFAULT_ON = {"Outside the Legal Amazon", "Indigenous lands", "Indigenous land borders", "Pasture (year first detected)",
+DEFAULT_ON = {"Forest loss 2001-2025 (Hansen)", "Outside the Legal Amazon", "Indigenous lands", "Indigenous land borders", "Pasture (year first detected)",
               "Mining areas 2023", "Legal Amazon border"}
 
 
@@ -137,7 +138,7 @@ def main() -> None:
     with st.sidebar:
         st.markdown(legend_html(), unsafe_allow_html=True)
         st.caption(
-            "Forest loss is off by default: it covers so much of the south and east that it hides the other layers. "
+            "Forest loss sits underneath every other layer, so it shows wherever pasture or mining do not cover it. "
             "Mining areas are drawn a few pixels wider than they are so they stay visible when zoomed out."
         )
 
@@ -158,6 +159,7 @@ def main() -> None:
         attr="Esri, HERE, Garmin, © OpenStreetMap contributors", name="Dark grey basemap (Esri)",
         overlay=False, control=False, max_zoom=16,
     ).add_to(m)
+    # Added bottom to top; the layer control keeps this order when layers are switched off and on.
     for name, url in urls.items():
         folium.TileLayer(tiles=url, attr="Google Earth Engine · Hansen/UMD · MapBiomas · FUNAI", name=name,
                          overlay=True, control=True, show=name in DEFAULT_ON).add_to(m)
