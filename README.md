@@ -44,7 +44,7 @@ one of those areas.
 | Layer | Source | What it shows |
 |---|---|---|
 | Indigenous lands | FUNAI | Official boundaries, in green |
-| Forest loss 2001–2025 | Hansen et al., Global Forest Change v1.13 (`UMD/hansen/global_forest_change_2025_v1_13`) | Every 30 m pixel that lost tree cover, in white. Drawn underneath every other layer, as the backdrop |
+| Forest loss 2001–2025 | Hansen et al., Global Forest Change v1.13 (`UMD/hansen/global_forest_change_2025_v1_13`) | Shaded from black (intact) to white (all tree cover lost). Zoomed out, each ~300 m cell shows the share of it that was lost; from zoom 10 on, the 30 m pixels themselves. Drawn underneath every other layer, as the backdrop |
 | Pasture, year first detected | MapBiomas Collection 9 | Pasture shaded from 1985 (pale yellow) to 2022 (dark red) |
 | Mining areas, 2023 | MapBiomas Collection 9, mined substance | Industrial and artisanal mining, by metals, non-metals and precious stones |
 | Outside the Legal Amazon | Legal Amazon limits | Greyed out |
@@ -53,9 +53,9 @@ one of those areas.
 
 The app as rebuilt in 2026:
 
-![The whole Legal Amazon: forest loss in white underneath Indigenous lands in green, pasture by year first detected, and mining areas ringed in black](figures/app_2026/map_overview.jpg)
+![The whole Legal Amazon: intact forest in black, forest loss shaded grey to white, Indigenous lands in green, pasture by year first detected, and mining areas ringed in black](figures/app_2026/map_overview.jpg)
 
-| Tapajós: the artisanal gold-mining belt between Indigenous lands | Rondônia: forest loss (white) around the Indigenous lands, mostly turned to pasture |
+| Tapajós: the artisanal gold-mining belt between Indigenous lands | Rondônia: Indigenous lands (green) and intact forest (black) amid pasture |
 |---|---|
 | ![Tapajós gold mining](figures/app_2026/map_tapajos_mining.jpg) | ![Rondônia forest loss](figures/app_2026/map_forest_loss_rondonia.jpg) |
 
@@ -111,8 +111,12 @@ one tile at a time from a sidebar menu. The rework:
 - **Mining shows real areas.** The prototype drew a stratified sample of 500 points, which showed where mining
   types occur but not how much there is. The map now draws the mined areas themselves, widened by three screen
   pixels so they stay visible when zoomed out, with a dark ring so they read on top of the pasture colours.
-- **A basemap that needs no key.** CARTO's dark basemap now requires an API key, so the map uses Esri's dark grey
-  canvas.
+- **Forest loss as a share, not speckle.** Hansen's loss band is 0/1 stored as whole numbers, so when Earth Engine
+  shows it zoomed out it rounds each averaged cell to 0 or 1, and scattered loss looked like solid white.
+  [scripts/export_loss_share.py](scripts/export_loss_share.py) computes once the share of each ~300 m cell that lost
+  tree cover and saves it as an Earth Engine asset; the map shows it in greys below zoom 10 and the 30 m pixels above.
+- **A black map that needs no key.** CARTO's dark basemap now returns "API KEY REQUIRED" tiles, so the map has a plain
+  black background with Esri's free place-name layer on top.
 - **The pasture legend matches the layer.** It was labelled 1990–2020, but the layer runs 1985–2022.
 - **Faster start, safer errors.** Earth Engine is initialised once and the tile URLs are cached for six hours.
   Error messages no longer repeat what Earth Engine returned, which could include the credentials.
@@ -123,7 +127,11 @@ one tile at a time from a sidebar menu. The rework:
   out, and moving to it is a next step.
 - **Forest loss is tree-cover loss.** Hansen counts canopy lost to fire as well as clearing, so white areas indicate forest loss from multiple causes.
 - **Mining is shown wider than it is.** At low zoom the areas are enlarged for visibility. Zoom in for true extent.
-- **It depends on Earth Engine.** Enabling higher zoom quality and faster loading was done at the cost of a worse zoomed out map. The forest loss layer appears to occupy much more area than it actually does.
+- **Zoomed out, forest loss is a 300 m summary.** The first 2026 rework traded the zoomed-out view for speed and
+  detail: loss looked much bigger than it was. The share layer fixes that, but it has to be rebuilt with the script
+  when Hansen publishes a new version.
+- **It depends on Earth Engine.** If the service account or its project lapses, the map shows an error instead of
+  layers. This happened in December 2026, when the project's yearly noncommercial verification expired.
 
 ## Next steps
 
@@ -178,7 +186,7 @@ and set the app's sharing to public.
 - MapBiomas Project, Collection 9 of the Annual Series of Land Use and Land Cover Maps of Brazil: pasture detection
   year and mined substance. CC BY 4.0.
 - Indigenous lands: Fundação Nacional dos Povos Indígenas (FUNAI).
-- Basemap: Esri World Dark Gray Canvas (Esri, HERE, Garmin, © OpenStreetMap contributors). The QGIS maps use
+- Place names: Esri World Dark Gray Reference (Esri, HERE, Garmin, © OpenStreetMap contributors). The QGIS maps use
   MapTiler Terrain (© MapTiler, © OpenStreetMap contributors).
 - Built with Google Earth Engine, Streamlit, leafmap and folium.
 

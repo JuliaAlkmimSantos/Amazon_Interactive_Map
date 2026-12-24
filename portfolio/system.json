@@ -21,7 +21,7 @@
       "id": "styling",
       "stage": "processing",
       "label": "Layer styling",
-      "summary": "Loss in white, pasture by year first detected (1985-2022), mining grouped into six classes and widened 3 pixels for visibility.",
+      "summary": "Loss shaded black to white (300 m share zoomed out, 30 m pixels from zoom 10), pasture by year first detected (1985-2022), mining grouped into six classes and widened 3 pixels for visibility.",
       "code": "app.py:build_layers"
     },
     {
@@ -35,7 +35,7 @@
       "id": "app",
       "stage": "output",
       "label": "Streamlit web map",
-      "summary": "leafmap/folium map with layer control, dark basemap and HTML legend, on Streamlit Community Cloud.",
+      "summary": "leafmap/folium map with layer control, black background and HTML legend, on Streamlit Community Cloud.",
       "code": "app.py:main"
     }
   ],

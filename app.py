@@ -25,6 +25,13 @@ PROJECT = "festive-canto-462512-t1"
 AMAZON_LIMITS = f"projects/{PROJECT}/assets/Limits_amazon"            # Legal Amazon boundary
 INDIGENOUS_LANDS = f"projects/{PROJECT}/assets/tis_poligonais"        # FUNAI Indigenous lands
 HANSEN = "UMD/hansen/global_forest_change_2025_v1_13"                  # forest loss 2001-2025
+# Share of each ~300 m cell that lost tree cover 2001-2025 (0-100), made once from HANSEN by
+# scripts/export_loss_share.py. Earth Engine's own zoomed-out view of the 0/1 loss band rounds every
+# average to 0 or 1, which turns sparse loss into solid white; this layer shows it as shades of grey instead.
+LOSS_SHARE = f"projects/{PROJECT}/assets/hansen_loss_pct_300m_v1_13"
+LOSS_DETAIL_ZOOM = 10   # from this zoom on, show the 30 m loss pixels themselves
+LOSS_OPACITY = 1.0
+BASEMAP = "black"       # "black" (plain black, Esri labels on top) or "grey" (Esri dark grey canvas)
 PASTURE = "projects/mapbiomas-public/assets/brazil/lulc/collection9/mapbiomas_collection90_pasture_detection_year_v1"
 MINING = "projects/mapbiomas-public/assets/brazil/lulc/collection9/mapbiomas_collection90_mined_substance_v1"
 MINING_BAND = "mined_substance_2023"
@@ -61,8 +68,8 @@ def build_layers() -> dict:
     inside = amazon_mask()
     limits = ee.FeatureCollection(AMAZON_LIMITS)
 
-    loss = ee.Image(HANSEN).select("lossyear")
-    loss = loss.updateMask(loss.gt(0)).updateMask(inside)
+    loss_share = ee.Image(LOSS_SHARE).updateMask(inside)
+    loss_detail = ee.Image(HANSEN).select("loss").unmask(0).updateMask(inside)
 
     lands = ee.FeatureCollection(INDIGENOUS_LANDS).filterBounds(limits.geometry().bounds())
     lands_img = ee.Image().byte().paint(lands, 1).updateMask(inside)
@@ -86,7 +93,8 @@ def build_layers() -> dict:
 
     # Listed bottom to top: forest loss is the backdrop, everything else draws over it.
     return {
-        "Forest loss 2001-2025 (Hansen)": (loss, {"palette": ["ffffff"]}),
+        "Forest loss 2001-2025 (Hansen)": (loss_share, {"min": 0, "max": 100, "palette": ["000000", "ffffff"]}),
+        LOSS_DETAIL: (loss_detail, {"min": 0, "max": 1, "palette": ["000000", "ffffff"]}),
         "Outside the Legal Amazon": (outside, {"palette": ["6d6d6d"], "opacity": 0.6}),
         "Indigenous lands": (lands_img, {"palette": ["8baf2c"], "opacity": 0.65}),
         "Indigenous land borders": (lands_edge, {"palette": ["c5e17a"]}),
@@ -95,6 +103,9 @@ def build_layers() -> dict:
         "Mining areas 2023": (mining, {}),  # already an RGB image (colours plus ring)
         "Legal Amazon border": (border, {"palette": ["000000"]}),
     }
+
+
+LOSS_DETAIL = "Forest loss, 30 m detail"  # drawn with the forest-loss layer, not a separate toggle
 
 
 @st.cache_data(ttl=6 * 3600, show_spinner=False)
@@ -126,7 +137,10 @@ def legend_html() -> str:
     <div style="background:#fff;color:#191919;padding:12px;border-radius:6px;font-size:13px;line-height:1.6;">
       <b>Layers</b><br>
       {swatch.format(c='8baf2c')}Indigenous lands (FUNAI)<br>
-      {swatch.format(c='ffffff')}Forest loss 2001–2025 (Hansen)<br><br>
+      <b>Forest loss 2001–2025</b> (Hansen)<br>
+      <div style="height:10px;border:1px solid #444;background:linear-gradient(to right,#000,#fff);margin:4px 0 2px;"></div>
+      <div style="display:flex;justify-content:space-between;font-size:12px;color:#666;">
+        <span>intact</span><span>all lost</span></div><br>
       <b>Pasture, year first detected</b> (MapBiomas)<br>
       <div style="height:10px;border:1px solid #444;background:{ramp};margin:4px 0 2px;"></div>
       <div style="display:flex;justify-content:space-between;font-size:12px;color:#666;">
@@ -144,7 +158,8 @@ def main() -> None:
     with st.sidebar:
         st.markdown(legend_html(), unsafe_allow_html=True)
         st.caption(
-            "Forest loss sits underneath every other layer, so it shows wherever pasture or mining do not cover it. "
+            "Forest loss sits underneath every other layer. Zoomed out, each grey cell shows the share of its area that "
+            "lost tree cover; from zoom level 10 on you see the 30 m loss pixels themselves. "
             "Mining areas are drawn a few pixels wider than they are so they stay visible when zoomed out."
         )
 
@@ -158,17 +173,33 @@ def main() -> None:
                      "Please try again in a few minutes.")
             st.stop()
 
-    m = leafmap.Map(center=[-6, -56], zoom=5, draw_control=False, measure_control=False)
-    # CARTO basemaps now need an API key; Esri's dark grey canvas does not.
-    folium.TileLayer(
-        tiles="https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}",
-        attr="Esri, HERE, Garmin, © OpenStreetMap contributors", name="Dark grey basemap (Esri)",
-        overlay=False, control=False, max_zoom=16,
-    ).add_to(m)
+    m = leafmap.Map(center=[-6, -56], zoom=5, draw_control=False, measure_control=False, tiles=None)
+    esri = "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/{}/MapServer/tile/{{z}}/{{y}}/{{x}}"
+    esri_attr = "Esri, HERE, Garmin, © OpenStreetMap contributors"
+    # CARTO's dark basemap now returns "API KEY REQUIRED" tiles without a key; Esri's canvases need none.
+    if BASEMAP == "black":
+        m.get_root().header.add_child(folium.Element("<style>.leaflet-container{background:#000 !important}</style>"))
+    else:
+        folium.TileLayer(tiles=esri.format("World_Dark_Gray_Base"), attr=esri_attr, name="Dark grey basemap (Esri)",
+                         overlay=False, control=False, max_zoom=16).add_to(m)
+    ee_attr = "Google Earth Engine · Hansen/UMD · MapBiomas · FUNAI"
     # Added bottom to top; the layer control keeps this order when layers are switched off and on.
     for name, url in urls.items():
-        folium.TileLayer(tiles=url, attr="Google Earth Engine · Hansen/UMD · MapBiomas · FUNAI", name=name,
-                         overlay=True, control=True, show=name in DEFAULT_ON).add_to(m)
+        if name == LOSS_DETAIL:
+            continue
+        if name.startswith("Forest loss"):
+            # One toggle, two tile layers: the 300 m share when zoomed out, the 30 m pixels when zoomed in.
+            group = folium.FeatureGroup(name=name, overlay=True, control=True, show=name in DEFAULT_ON)
+            folium.TileLayer(tiles=url, attr=ee_attr, max_zoom=LOSS_DETAIL_ZOOM - 1, opacity=LOSS_OPACITY).add_to(group)
+            folium.TileLayer(tiles=urls[LOSS_DETAIL], attr=ee_attr, min_zoom=LOSS_DETAIL_ZOOM,
+                             opacity=LOSS_OPACITY).add_to(group)
+            group.add_to(m)
+            continue
+        folium.TileLayer(tiles=url, attr=ee_attr, name=name, overlay=True, control=True,
+                         show=name in DEFAULT_ON).add_to(m)
+    # Place names and borders on top of everything.
+    folium.TileLayer(tiles=esri.format("World_Dark_Gray_Reference"), attr=esri_attr, name="Labels",
+                     overlay=True, control=False, max_zoom=16, z_index=1000).add_to(m)
     m.to_streamlit(height=720)
 
     st.caption(

@@ -39,7 +39,7 @@
   "figures": [
     {
       "src": "figures/app_2026/map_overview.jpg",
-      "caption": "The Legal Amazon: forest loss (white) underneath Indigenous lands, pasture by year first detected, and 2023 mining areas."
+      "caption": "The Legal Amazon: intact forest in black, forest loss shaded grey to white, Indigenous lands, pasture by year first detected, and 2023 mining areas."
     },
     {
       "src": "figures/app_2026/map_tapajos_mining.jpg",
@@ -47,7 +47,7 @@
     },
     {
       "src": "figures/app_2026/map_forest_loss_rondonia.jpg",
-      "caption": "Rondônia: forest loss (white) around the Indigenous lands, mostly turned to pasture."
+      "caption": "Rondônia: Indigenous lands (green) and intact forest (black) amid pasture."
     },
     {
       "src": "figures/qgis_2025/01_deforestation_legal_amazon.jpg",
@@ -62,7 +62,7 @@
     {
       "slug": "google-earth-engine",
       "category": "Remote Sensing",
-      "how": "Server-side rendering of five layers as tiles, masking by painting instead of clipping."
+      "how": "Server-side rendering of five layers as tiles, masking by painting instead of clipping. A one-off export of the share of forest lost per 300 m cell for the zoomed-out view."
     },
     {
       "slug": "streamlit",
@@ -72,7 +72,7 @@
     {
       "slug": "leafmap",
       "category": "Visualization & Delivery",
-      "how": "Interactive map with layer control, dark basemap and HTML legend."
+      "how": "Interactive map with layer control, zoom-dependent forest-loss layers, black background and HTML legend."
     },
     {
       "slug": "mapbiomas",
