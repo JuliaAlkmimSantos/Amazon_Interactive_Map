@@ -78,9 +78,9 @@ it into an app avoids this: the app asks Earth Engine for fresh links when it st
 
 See the prototype screenshots above and the original write-up at the end of this page.
 
-### Step 4: what changed in 2026
+### Step 4: what changed in when revisited 2026
 
-The prototype's own "future steps" named the problem: the forest-loss layers were so heavy they had to be loaded
+The problem: the forest-loss layers were so heavy they had to be loaded
 one tile at a time from a sidebar menu. The rework:
 
 - **Forest loss is one layer.** It uses Earth Engine's catalog copy of Hansen (now v1.13, loss to 2025) instead of
@@ -100,18 +100,15 @@ one tile at a time from a sidebar menu. The rework:
 
 - **Pasture and mining stop in 2022 and 2023.** They come from MapBiomas Collection 9. Collection 10 (to 2024) is
   out, and moving to it is a next step.
-- **Forest loss is tree-cover loss.** Hansen counts canopy lost to fire as well as clearing (see the Apyterewa
-  project), so white areas are not all deforestation.
+- **Forest loss is tree-cover loss.** Hansen counts canopy lost to fire as well as clearing, so white areas indicate forest loss from multiple causes.
 - **Mining is shown wider than it is.** At low zoom the areas are enlarged for visibility. Zoom in for true extent.
-- **It depends on Earth Engine.** If the service account or its project lapses, the map shows an error instead
-  of layers. This happened in December 2026, when the project's yearly noncommercial verification expired.
+- **It depends on Earth Engine.** Enabling higher zoom quality and faster loading was done at the cost of a worse zoomed out map. The forest loss layer appears to occupy much more area than it actually does.
 
 ## Next steps
 
 - Move pasture and mining to MapBiomas Collection 10 (to 2024).
 - Add numbers to the picture: per Indigenous land, forest loss, pasture and mining area, so priority areas can be
   ranked rather than eyeballed.
-- A static version (pre-rendered tiles, MapLibre) for the portfolio, so the map loads without Earth Engine.
 
 <details>
 <summary><b>The original project write-up (2025)</b></summary>
