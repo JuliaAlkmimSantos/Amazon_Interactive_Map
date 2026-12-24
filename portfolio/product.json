@@ -1,9 +1,9 @@
 {
   "slug": "amazon-interactive-map",
-  "title": "Deforestation in the Brazilian Amazon: interactive map",
+  "title": "Deforestation in the Brazilian Amazon: from QGIS maps to a live web map",
   "tagline": "Forest loss, pasture and mining next to the Indigenous lands of the Legal Amazon, in one Earth Engine web map.",
   "tier": "product",
-  "year": 2025,
+  "year": "2025–2026",
   "domain": "deforestation monitoring",
   "status": "live",
   "repo": "https://github.com/JuliaAlkmimSantos/Amazon_Interactive_Map",
@@ -40,6 +40,14 @@
     {
       "src": "figures/app_2026/map_forest_loss_rondonia.jpg",
       "caption": "Rondônia: forest loss (white) around the Indigenous lands, mostly turned to pasture."
+    },
+    {
+      "src": "figures/qgis_2025/01_deforestation_legal_amazon.jpg",
+      "caption": "2025 QGIS map: forest loss and Indigenous lands in the Legal Amazon."
+    },
+    {
+      "src": "figures/qgis_2025/04_deforestation_geographic_limits.jpg",
+      "caption": "2025 QGIS map: forest loss across the geographic limits of the Amazon, by country."
     }
   ],
   "skills": [
@@ -66,7 +74,12 @@
     {
       "slug": "cartography",
       "category": "Visualization & Delivery",
-      "how": "Layer order, legend and defaults chosen so the drivers stay readable over the loss layer."
+      "how": "Four static QGIS maps (legend, scale bar, boundary choices), then layer order and defaults on the web map so the drivers stay readable over the loss layer."
+    },
+    {
+      "slug": "qgis",
+      "category": "Visualization & Delivery",
+      "how": "Four print-quality maps of forest loss and Indigenous lands under different Amazon boundaries."
     }
   ],
   "next_steps": [
@@ -74,7 +87,33 @@
     "Rank Indigenous lands by forest loss, pasture and mining area.",
     "Static pre-rendered version for the portfolio (MapLibre)."
   ],
-  "framing": "product",
+  "framing": "learning story with a product outcome",
   "end_product": "A public web map that shows where pasture, mining and forest loss meet Indigenous lands across the Legal Amazon.",
-  "lesson": "Clipping every tile to a complex polygon made the layers slow; masking by painting and using the catalog image made one layer of what had been eleven."
+  "lesson": "Clipping every tile to a complex polygon made the layers slow; masking by painting and using the catalog image made one layer of what had been eleven.",
+  "story": [
+    {
+      "step": "Static maps",
+      "year": 2025,
+      "tool": "QGIS",
+      "learned": "Cartography: layer order, legends, scale bars, and how the choice of boundary changes the story."
+    },
+    {
+      "step": "Notebook web map",
+      "year": 2025,
+      "tool": "Earth Engine, ipyleaflet, GitHub Pages",
+      "learned": "Earth Engine layers on an interactive map; exported tile links expire."
+    },
+    {
+      "step": "Streamlit prototype",
+      "year": 2025,
+      "tool": "Earth Engine, leafmap, Streamlit Cloud",
+      "learned": "Deploying a live app with secrets; pasture and mining as drivers of loss."
+    },
+    {
+      "step": "Rework",
+      "year": 2026,
+      "tool": "Same stack",
+      "learned": "Rendering on demand, caching, and safe error handling."
+    }
+  ]
 }

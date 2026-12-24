@@ -1,6 +1,10 @@
-# Deforestation in the Brazilian Amazon: interactive map
+# Deforestation in the Brazilian Amazon: from QGIS maps to a live web map
 
 **Live app:** https://amazoninteractivemap.streamlit.app/
+
+This repository is also a record of how I learned to map. It started in 2025 as four static maps made in QGIS,
+became an interactive map in a notebook, then a Streamlit app, and was rebuilt in 2026 to fix what the prototype
+could not do. [How it grew](#how-it-grew) walks through each step.
 
 A Streamlit web map that puts forest loss, pasture and mining next to the Indigenous lands of the Legal Amazon,
 so you can see where the drivers of deforestation press against protected territory. Every layer is rendered
@@ -41,7 +45,40 @@ The 2025 prototype (before the rework):
 | ![Prototype: pasture and loss](figures/prototype_2025/preview_1.png) | ![Prototype: mining points](figures/prototype_2025/preview_2.png) |
 | ![Prototype: loss tiles loaded](figures/prototype_2025/preview_3.png) | ![Prototype: all layers](figures/prototype_2025/preview_4.png) |
 
-## What changed in 2026
+## How it grew
+
+| Step | When | Tool | What I learned |
+|---|---|---|---|
+| 1. Static maps | 2025 | QGIS | Cartography: layer order, legends, scale bars, and how the choice of boundary changes the story |
+| 2. Notebook web map | 2025 | Earth Engine, ipyleaflet, GitHub Pages | Putting Earth Engine layers on an interactive map; the exported page stopped working when its Earth Engine tile links expired |
+| 3. Streamlit prototype | 2025 | Earth Engine, leafmap, Streamlit Cloud | Deploying a live app with secrets; adding pasture and mining as drivers of loss |
+| 4. Rework | 2026 | Same stack | Rendering on demand instead of loading heavy layers, caching, and safe error handling |
+
+### Step 1: the QGIS maps (2025)
+
+Four maps of forest loss (Hansen Global Forest Change, red) and Indigenous lands (FUNAI, green). Each one draws a
+different boundary around the same forest: the Brazilian Legal Amazon, its states, and the wider Amazon outlines
+that cross into the neighbouring countries.
+
+| The Legal Amazon | By state |
+|---|---|
+| ![Deforestation area in the Brazilian Legal Amazon](figures/qgis_2025/01_deforestation_legal_amazon.jpg) | ![Deforestation in the Legal Amazon by federal unit](figures/qgis_2025/02_deforestation_by_state.jpg) |
+| **The proposed legal limits of the Amazon** | **The geographic limits of the Amazon, by country** |
+| ![Deforestation within the proposed legal limits of the Amazon](figures/qgis_2025/03_deforestation_proposed_legal_limits.jpg) | ![Deforestation within the geographic limits of the Amazon](figures/qgis_2025/04_deforestation_geographic_limits.jpg) |
+
+The basemap is MapTiler Terrain (OpenStreetMap data with elevation shading).
+
+### Step 2: the notebook web map (2025)
+
+The same layers, plus pasture and mining, drawn with ipyleaflet in Colab and exported as a single HTML page to
+GitHub Pages. The export saved Earth Engine tile links that expire, so the page now shows only its basemap. Turning
+it into an app avoids this: the app asks Earth Engine for fresh links when it starts.
+
+### Step 3: the Streamlit prototype (2025)
+
+See the prototype screenshots above and the original write-up at the end of this page.
+
+### Step 4: what changed in 2026
 
 The prototype's own "future steps" named the problem: the forest-loss layers were so heavy they had to be loaded
 one tile at a time from a sidebar menu. The rework:
@@ -123,7 +160,8 @@ and set the app's sharing to public.
 - MapBiomas Project, Collection 9 of the Annual Series of Land Use and Land Cover Maps of Brazil: pasture detection
   year and mined substance. CC BY 4.0.
 - Indigenous lands: Fundação Nacional dos Povos Indígenas (FUNAI).
-- Basemap: Esri World Dark Gray Canvas (Esri, HERE, Garmin, © OpenStreetMap contributors).
+- Basemap: Esri World Dark Gray Canvas (Esri, HERE, Garmin, © OpenStreetMap contributors). The QGIS maps use
+  MapTiler Terrain (© MapTiler, © OpenStreetMap contributors).
 - Built with Google Earth Engine, Streamlit, leafmap and folium.
 
 MIT License, see [LICENSE](LICENSE).
