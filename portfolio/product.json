@@ -30,12 +30,16 @@
   ],
   "figures": [
     {
-      "src": "figures/prototype_2025/preview_1.png",
-      "caption": "2025 prototype: Indigenous lands and pasture by year first detected."
+      "src": "figures/app_2026/map_overview.jpg",
+      "caption": "The Legal Amazon: Indigenous lands, pasture by year first detected, and 2023 mining areas."
     },
     {
-      "src": "figures/prototype_2025/preview_2.png",
-      "caption": "2025 prototype: the mining sample and Indigenous lands."
+      "src": "figures/app_2026/map_tapajos_mining.jpg",
+      "caption": "Tapajós: the artisanal gold-mining belt between Indigenous lands."
+    },
+    {
+      "src": "figures/app_2026/map_forest_loss_rondonia.jpg",
+      "caption": "Rondônia with Hansen forest loss (white) reaching into Indigenous lands."
     }
   ],
   "skills": [

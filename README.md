@@ -26,7 +26,15 @@ one of those areas.
 
 ## Screenshots
 
-The 2025 prototype (before the 2026 rework):
+The app as rebuilt in 2026:
+
+![The whole Legal Amazon: Indigenous lands in green, pasture by year first detected, mining areas ringed in black](figures/app_2026/map_overview.jpg)
+
+| Tapajós: the artisanal gold-mining belt between Indigenous lands | Rondônia with forest loss on: clearing reaching the Indigenous lands |
+|---|---|
+| ![Tapajós gold mining](figures/app_2026/map_tapajos_mining.jpg) | ![Rondônia forest loss](figures/app_2026/map_forest_loss_rondonia.jpg) |
+
+The 2025 prototype (before the rework):
 
 | Indigenous lands, pasture and forest loss | Mining sample and Indigenous lands |
 |---|---|
@@ -44,7 +52,9 @@ one tile at a time from a sidebar menu. The rework:
   `clip()`, which recomputed a complex polygon intersection for every tile.
 - **Mining shows real areas.** The prototype drew a stratified sample of 500 points, which showed where mining
   types occur but not how much there is. The map now draws the mined areas themselves, widened by three screen
-  pixels so they stay visible when zoomed out.
+  pixels so they stay visible when zoomed out, with a dark ring so they read on top of the pasture colours.
+- **A basemap that needs no key.** CARTO's dark basemap now requires an API key, so the map uses Esri's dark grey
+  canvas.
 - **The pasture legend matches the layer.** It was labelled 1990–2020, but the layer runs 1985–2022.
 - **Faster start, safer errors.** Earth Engine is initialised once and the tile URLs are cached for six hours.
   Error messages no longer repeat what Earth Engine returned, which could include the credentials.
@@ -57,7 +67,7 @@ one tile at a time from a sidebar menu. The rework:
   project), so white areas are not all deforestation.
 - **Mining is shown wider than it is.** At low zoom the areas are enlarged for visibility. Zoom in for true extent.
 - **It depends on Earth Engine.** If the service account or its project lapses, the map shows an error instead
-  of layers.
+  of layers. This happened in December 2026, when the project's yearly noncommercial verification expired.
 
 ## Next steps
 
@@ -113,7 +123,7 @@ and set the app's sharing to public.
 - MapBiomas Project, Collection 9 of the Annual Series of Land Use and Land Cover Maps of Brazil: pasture detection
   year and mined substance. CC BY 4.0.
 - Indigenous lands: Fundação Nacional dos Povos Indígenas (FUNAI).
-- Basemap: CARTO Dark Matter, © OpenStreetMap contributors.
+- Basemap: Esri World Dark Gray Canvas (Esri, HERE, Garmin, © OpenStreetMap contributors).
 - Built with Google Earth Engine, Streamlit, leafmap and folium.
 
 MIT License, see [LICENSE](LICENSE).

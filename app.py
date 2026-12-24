@@ -73,8 +73,11 @@ def build_layers() -> dict:
         codes += cs
         groups += [i + 1] * len(cs)
     mining = ee.Image(MINING).select(MINING_BAND).remap(codes, groups).selfMask().updateMask(inside)
-    # Mines are a few pixels wide: grow them by 3 pixels of the current zoom so they stay visible zoomed out.
-    mining = mining.focalMax(3, "square", "pixels")
+    # Mines are a few pixels wide: grow them by 3 pixels of the current zoom so they stay visible zoomed out,
+    # and put a dark ring around them so they read on top of the pasture colours.
+    core = mining.focalMax(3, "circle", "pixels")
+    ring = mining.focalMax(5, "circle", "pixels").gt(0).selfMask().visualize(palette=["111111"])
+    mining = ring.blend(core.visualize(min=1, max=len(MINING_GROUPS), palette=[c for _, c, _ in MINING_GROUPS]))
 
     outside = ee.Image(1).byte().updateMask(inside.unmask(0).Not())
     border = ee.Image().byte().paint(limits, 1, 2)
@@ -86,8 +89,7 @@ def build_layers() -> dict:
         "Pasture (year first detected)": (pasture, {"min": PASTURE_YEARS[0], "max": PASTURE_YEARS[1],
                                                    "palette": PASTURE_PALETTE}),
         "Forest loss 2001-2025 (Hansen)": (loss, {"palette": ["ffffff"]}),
-        "Mining areas 2023": (mining, {"min": 1, "max": len(MINING_GROUPS),
-                                        "palette": [c for _, c, _ in MINING_GROUPS]}),
+        "Mining areas 2023": (mining, {}),  # already an RGB image (colours plus ring)
         "Legal Amazon border": (border, {"palette": ["000000"]}),
     }
 
@@ -150,7 +152,12 @@ def main() -> None:
             st.stop()
 
     m = leafmap.Map(center=[-6, -56], zoom=5, draw_control=False, measure_control=False)
-    m.add_basemap("CartoDB.DarkMatter")
+    # CARTO basemaps now need an API key; Esri's dark grey canvas does not.
+    folium.TileLayer(
+        tiles="https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}",
+        attr="Esri, HERE, Garmin, © OpenStreetMap contributors", name="Dark grey basemap (Esri)",
+        overlay=False, control=False, max_zoom=16,
+    ).add_to(m)
     for name, url in urls.items():
         folium.TileLayer(tiles=url, attr="Google Earth Engine · Hansen/UMD · MapBiomas · FUNAI", name=name,
                          overlay=True, control=True, show=name in DEFAULT_ON).add_to(m)
