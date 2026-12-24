@@ -12,9 +12,17 @@
   },
   "problem": "Pasture and mining drive forest loss in the Amazon and press against Indigenous lands. Seeing them together is the first step to choosing where to monitor.",
   "approach": "Streamlit app that asks Earth Engine to render each layer as map tiles on demand: Hansen forest loss, MapBiomas pasture and mining, FUNAI Indigenous lands, masked to the Legal Amazon.",
-  "result": "One map with every layer toggleable. The 2026 rework replaced 11 heavy, hand-loaded forest-loss tiles with one on-demand layer and draws real mining areas instead of a 500-point sample.",
+  "result": "One map with every layer toggleable. The 2026 rework replaced 11 heavy, hand-loaded forest-loss tiles with one on-demand layer and draws real mining areas instead of a 500-point sample. Indigenous lands hold 26.5 % of the 2000 forest but 7.5 % of the 2001–2025 loss; their share rose to 12.5 % in 2019–2025.",
   "limitation": "Pasture and mining stop in 2022 and 2023 (MapBiomas Collection 9); Hansen counts fire as loss; the map needs an Earth Engine service account to run.",
   "metrics": [
+    {
+      "label": "Share of 2001–2025 forest loss inside Indigenous lands",
+      "value": "7.5 % (they hold 26.5 % of the forest)"
+    },
+    {
+      "label": "…and in 2019–2025",
+      "value": "12.5 %"
+    },
     {
       "label": "Layers",
       "value": "5"

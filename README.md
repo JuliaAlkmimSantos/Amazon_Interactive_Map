@@ -2,13 +2,34 @@
 
 **Live app:** https://amazoninteractivemap.streamlit.app/
 
+A Streamlit web map that puts forest loss, pasture and mining next to the Indigenous lands of the Legal Amazon,
+so you can see where the drivers of deforestation press against protected territory. Every layer is rendered
+on demand by Google Earth Engine; the app itself holds no data.
+
 This repository is also a record of how I learned to map. It started in 2025 as four static maps made in QGIS,
 became an interactive map in a notebook, then a Streamlit app, and was rebuilt in 2026 to fix what the prototype
 could not do. [How it grew](#how-it-grew) walks through each step.
 
-A Streamlit web map that puts forest loss, pasture and mining next to the Indigenous lands of the Legal Amazon,
-so you can see where the drivers of deforestation press against protected territory. Every layer is rendered
-on demand by Google Earth Engine; the app itself holds no data.
+## What the layers show
+
+Indigenous lands hold **26.5 %** of the Legal Amazon's forest (as of 2000) but only **7.5 %** of the forest lost
+from 2001 to 2025. Inside them, 4.8 % of the 2000 forest was lost; outside them, 21 %.
+
+That gap is closing. Indigenous lands' share of the loss rose from **5.3 %** in 2001–2018 to **12.5 %** in
+2019–2025. That period overlaps with the spread of illegal gold mining into lands such as Yanomami and Munduruku
+(the ringed mining areas on the map) and with the 2024 fires; separating those causes is a next step.
+
+| | Legal Amazon | Indigenous lands | Share in Indigenous lands |
+|---|---:|---:|---:|
+| Area | 5,015,141 km² | 1,155,812 km² | 23.0 % |
+| Forest in 2000 (tree cover ≥ 30 %) | 4,082,452 km² | 1,080,870 km² | 26.5 % |
+| Forest lost 2001–2025 | 682,654 km² | 51,418 km² | 7.5 % |
+| Forest lost 2019–2025 | 213,544 km² | 26,677 km² | 12.5 % |
+
+Two cautions. Hansen counts tree cover lost to fire as loss, so the recent numbers include burned forest, not only
+clearing. And lower loss inside Indigenous lands is not by itself proof that the lands protect the forest: many are
+also remote. The numbers come from [scripts/indigenous_share.py](scripts/indigenous_share.py) (Earth Engine, 90 m
+scale, all 637 FUNAI polygons) and are saved in [results/indigenous_share.json](results/indigenous_share.json).
 
 ## What it is for
 

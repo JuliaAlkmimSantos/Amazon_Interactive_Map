@@ -1,0 +1,30 @@
+{
+  "source": {
+    "hansen": "UMD/hansen/global_forest_change_2025_v1_13",
+    "indigenous_lands": "FUNAI tis_poligonais (all 637 polygons, every phase)",
+    "limits": "Limits_amazon (Amazônia Legal)",
+    "forest_definition": "treecover2000 >= 30 %",
+    "scale_m": 90
+  },
+  "km2": {
+    "area": 5015141,
+    "area_il": 1155812,
+    "forest2000": 4082452,
+    "forest2000_il": 1080870,
+    "loss": 682654,
+    "loss_2019_2025": 213544,
+    "loss_2019_2025_il": 26677,
+    "loss_il": 51418
+  },
+  "share_of_legal_amazon_in_indigenous_lands": 0.23,
+  "share_of_2000_forest_in_indigenous_lands": 0.265,
+  "share_of_loss_in_indigenous_lands": {
+    "2001_2025": 0.075,
+    "2001_2018": 0.053,
+    "2019_2025": 0.125
+  },
+  "share_of_2000_forest_lost_2001_2025": {
+    "inside_indigenous_lands": 0.048,
+    "outside_indigenous_lands": 0.21
+  }
+}
