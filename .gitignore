@@ -1,3 +1,7 @@
-.venv
+.venv/
+venv/
+__pycache__/
+# credentials: never committed
 key.json
+*.json.key
 .streamlit/secrets.toml

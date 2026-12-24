@@ -1,5 +1,4 @@
-﻿streamlit
-earthengine-api
-leafmap
-geemap
-folium
+streamlit>=1.40
+earthengine-api>=1.4
+leafmap>=0.40
+folium>=0.17

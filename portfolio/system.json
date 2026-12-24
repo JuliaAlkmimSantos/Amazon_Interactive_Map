@@ -1,0 +1,84 @@
+{
+  "project": "amazon-interactive-map",
+  "title": "How the interactive map works",
+  "layout": "left-to-right",
+  "nodes": [
+    {
+      "id": "sources",
+      "stage": "data",
+      "label": "Earth Engine data",
+      "summary": "Hansen GFC v1.13 (catalog), MapBiomas Collection 9 pasture and mining (public assets), FUNAI Indigenous lands and Legal Amazon limits (project assets).",
+      "code": "app.py:build_layers"
+    },
+    {
+      "id": "mask",
+      "stage": "processing",
+      "label": "Legal Amazon mask",
+      "summary": "The outline is painted into an image mask, computed per tile, instead of clipping every layer to the polygon.",
+      "code": "app.py:amazon_mask"
+    },
+    {
+      "id": "styling",
+      "stage": "processing",
+      "label": "Layer styling",
+      "summary": "Loss in white, pasture by year first detected (1985-2022), mining grouped into six classes and widened 3 pixels for visibility.",
+      "code": "app.py:build_layers"
+    },
+    {
+      "id": "tiles",
+      "stage": "model",
+      "label": "Tile URLs",
+      "summary": "Earth Engine getMapId per layer, authenticated with a service account from Streamlit secrets, cached for six hours.",
+      "code": "app.py:tile_urls"
+    },
+    {
+      "id": "app",
+      "stage": "output",
+      "label": "Streamlit web map",
+      "summary": "leafmap/folium map with layer control, dark basemap and HTML legend, on Streamlit Community Cloud.",
+      "code": "app.py:main"
+    }
+  ],
+  "edges": [
+    [
+      "sources",
+      "mask"
+    ],
+    [
+      "sources",
+      "styling"
+    ],
+    [
+      "mask",
+      "styling"
+    ],
+    [
+      "styling",
+      "tiles"
+    ],
+    [
+      "tiles",
+      "app"
+    ]
+  ],
+  "roadmap": [
+    {
+      "id": "c10",
+      "label": "MapBiomas Collection 10",
+      "summary": "Pasture and mining to 2024."
+    },
+    {
+      "id": "rank",
+      "label": "Rank Indigenous lands",
+      "summary": "Per-territory loss, pasture and mining area to rank priority areas."
+    },
+    {
+      "id": "static",
+      "label": "Static tiles",
+      "summary": "Pre-rendered tiles in MapLibre so the portfolio map loads without Earth Engine."
+    }
+  ],
+  "entrypoints": {
+    "app": "streamlit run app.py"
+  }
+}

@@ -1,238 +1,165 @@
-# app.py - Streamlit + Earth Engine interactive map
+"""Deforestation in the Brazilian Amazon: interactive map of forest loss, pasture, mining and Indigenous lands.
+
+Streamlit + Earth Engine. Every layer is rendered by Earth Engine as map tiles on demand, so the app
+itself holds no data. Credentials come from Streamlit secrets (see .streamlit/secrets.toml.example).
+
+    streamlit run app.py
+"""
+from __future__ import annotations
+
+import logging
 
 import ee
-import streamlit as st
+import folium
 import leafmap.foliumap as leafmap
-import folium 
-import json
+import streamlit as st
 
-def add_ee_layer(self, ee_object, vis_params, name):
-    try:
-        import geemap.foliumap as geemap
-    except:
-        import geemap
-    geemap.ee_initialize()
+st.set_page_config(page_title="Deforestation in the Brazilian Amazon", page_icon="🌳", layout="wide")
 
-    map_id_dict = ee.Image(ee_object).getMapId(vis_params)
-    tile_layer = folium.TileLayer(
-        tiles=map_id_dict['tile_fetcher'].url_format,
-        attr='Google Earth Engine',
-        name=name,
-        overlay=True,
-        control=True
-    )
-    tile_layer.add_to(self)
+# ---------------------------------------------------------------------------------------------
+# Data (Earth Engine IDs)
+# ---------------------------------------------------------------------------------------------
+PROJECT = "festive-canto-462512-t1"
+AMAZON_LIMITS = f"projects/{PROJECT}/assets/Limits_amazon"            # Legal Amazon boundary
+INDIGENOUS_LANDS = f"projects/{PROJECT}/assets/tis_poligonais"        # FUNAI Indigenous lands
+HANSEN = "UMD/hansen/global_forest_change_2025_v1_13"                  # forest loss 2001-2025
+PASTURE = "projects/mapbiomas-public/assets/brazil/lulc/collection9/mapbiomas_collection90_pasture_detection_year_v1"
+MINING = "projects/mapbiomas-public/assets/brazil/lulc/collection9/mapbiomas_collection90_mined_substance_v1"
+MINING_BAND = "mined_substance_2023"
 
-leafmap.Map.add_ee_layer = add_ee_layer
+PASTURE_YEARS = (1985, 2022)
+PASTURE_PALETTE = ["ffffcc", "ffeda0", "fed976", "feb24c", "fd8d3c", "fc4e2a", "e31a1c", "bd0026", "800026"]
 
-# Authenticate using service account
-
-# Load credentials from Streamlit secrets
-
-credentials = ee.ServiceAccountCredentials(
-    st.secrets["earthengine"]["service_account"],
-    key_data= st.secrets["earthengine"]["private_key"]
-)
-
-ee.Initialize(credentials)
-
-# Page settings
-st.set_page_config(layout="wide")
-with st.spinner("🔄 Loading the interactive map..."):
-    st.title("Deforestation in the Brazilian Amazon Forest - Prototype of Interactive Map")
-    st.markdown("Explore how the areas of mining and pasture are geographically connected to the crescent deforestation in the Brazilian Amazon Forest and the native people's lands.")
-
-    # Map setup
-    Map = leafmap.Map(center=[-8, -58], zoom=5, ee=True)
-    Map.add_basemap("CartoDB.DarkMatter")
-
-    # Importing Amazon limits and mask
-    amazon = ee.FeatureCollection("projects/festive-canto-462512-t1/assets/Limits_amazon")
-    amazon_geom = amazon.geometry()
-    SA_mask = ee.Geometry.Rectangle([-90, -65, -25, 20])
-    SA_feature = ee.Feature(SA_mask)
-    amazon_mask = SA_feature.difference(amazon_geom, 1)
-    amazon_mask = ee.FeatureCollection(amazon_mask)
-    amazon_mask_style = amazon_mask.style(color='000000', width=1, fillColor='6d6d6d99')
+# MapBiomas mined-substance codes grouped as in the 2025 prototype: (label, colour, codes)
+MINING_GROUPS = [
+    ("Industrial mining – metals", "f4a582", [102, 103, 104, 108, 109, 110, 111, 114, 115]),
+    ("Industrial mining – non-metals", "6019ae", [117, 122]),
+    ("Industrial mining – precious stones", "0571b0", [124, 125]),
+    ("Artisanal mining – metals", "e66101", [202, 214, 215]),
+    ("Artisanal mining – non-metals", "fdb863", [217]),
+    ("Artisanal mining – precious stones", "a62b63", [224, 225]),
+]
 
 
-    # Add indigenous lands
-    ind_lands = ee.FeatureCollection("projects/festive-canto-462512-t1/assets/tis_poligonais")
-    ind_lands_style = ind_lands.style(color='8baf2c', fillColor='8baf2c')
-    clipped_ind_lands = ind_lands_style.clip(amazon_geom)
-    Map.add_ee_layer(clipped_ind_lands, {}, "Indigenous Lands")
-
-    # Add deforestation tiles
-
-    amazon = ee.FeatureCollection("projects/festive-canto-462512-t1/assets/Limits_amazon")
-    amazon_geom = amazon.geometry()
-
-    #First Hansen
-
-    Hansen_10N_080W = ee.Image("projects/festive-canto-462512-t1/assets/Hansen_10N_080W")
-    clipped_10n_080w = Hansen_10N_080W.clip(amazon_geom)
-    clipped_10n_080w = clipped_10n_080w.updateMask(clipped_10n_080w.neq(0))
-
-    #Second Hansen
-
-    Hansen_10S_060W = ee.Image("projects/festive-canto-462512-t1/assets/Hansen_lossyear_10S_060W")
-    clipped_10s_060w = Hansen_10S_060W.clip(amazon_geom)
-    clipped_10s_060w = clipped_10s_060w.updateMask(clipped_10s_060w.neq(0))
-
-    #Third Hansen
-
-    Hansen_00N_080W = ee.Image("projects/festive-canto-462512-t1/assets/Hansen_lossyear_00N_080W")
-    clipped_00n_080w = Hansen_00N_080W.clip(amazon_geom)
-    clipped_00n_080w = clipped_00n_080w.updateMask(clipped_00n_080w.neq(0))
-
-    #Fourth Hansen
-
-    Hansen_10S_070W = ee.Image("projects/festive-canto-462512-t1/assets/Hansen_lossyear_10S_070W")
-    clipped_10s_070w = Hansen_10S_070W.clip(amazon_geom)
-    clipped_10s_070w = clipped_10s_070w.updateMask(clipped_10s_070w.neq(0))
-
-    #Fifth Hansen
-
-    Hansen_10S_050W = ee.Image("projects/festive-canto-462512-t1/assets/Hansen_lossyear_10S_050W")
-    clipped_10s_050w = Hansen_10S_050W.clip(amazon_geom)
-    clipped_10s_050w = clipped_10s_050w.updateMask(clipped_10s_050w.neq(0))
-
-    #Sixth Hansen
-
-    Hansen_00N_060W = ee.Image("projects/festive-canto-462512-t1/assets/Hansen_lossyear_00N_060W")
-    clipped_00n_060w = Hansen_00N_060W.clip(amazon_geom)
-    clipped_00n_060w = clipped_00n_060w.updateMask(clipped_00n_060w.neq(0))
-
-    #Seventh Hansen
-
-    Hansen_10N_070W = ee.Image("projects/festive-canto-462512-t1/assets/Hansen_lossyear_10N_070W")
-    clipped_10n_070w = Hansen_10N_070W.clip(amazon_geom)
-    clipped_10n_070w = clipped_10n_070w.updateMask(clipped_10n_070w.neq(0))
-
-    #Eigth Hansen
-
-    Hansen_10N_060W = ee.Image("projects/festive-canto-462512-t1/assets/Hansen_lossyear_10N_060W")
-    clipped_10n_060w = Hansen_10N_060W.clip(amazon_geom)
-    clipped_10n_060w = clipped_10n_060w.updateMask(clipped_10n_060w.neq(0))
-
-    #Ninth Hansen
-
-    Hansen_00N_050W = ee.Image("projects/festive-canto-462512-t1/assets/Hansen_lossyear_00N_050W")
-    clipped_00n_050w = Hansen_00N_050W.clip(amazon_geom)
-    clipped_00n_050w = clipped_00n_050w.updateMask(clipped_00n_050w.neq(0))
-
-    #Tenth Hansen
-
-    Hansen_00N_070W = ee.Image("projects/festive-canto-462512-t1/assets/Hansen_lossyear_00N_070W")
-    clipped_00n_070w = Hansen_00N_070W.clip(amazon_geom)
-    clipped_00n_070w = clipped_00n_070w.updateMask(clipped_00n_070w.neq(0))
-
-    #11th Hansen
-
-    Hansen_10S_080W = ee.Image("projects/festive-canto-462512-t1/assets/Hansen_10S_080W")
-    clipped_10s_080w = Hansen_10S_080W.clip(amazon_geom)
-    clipped_10s_080w = clipped_10s_080w.updateMask(clipped_10s_080w.neq(0))
-
-    '''Warning: The Deforestation layers of this prototype are very heavy so they will be loaded separately through the control
-    box on the left, and they will take an extra time to render. To help the map, please toggle off and on all of the 
-    available layers''' 
-    
-    hansen_layers = {
-    "Deforestation_10n_080w": clipped_10n_080w,
-    "Deforestation_10s_060w": clipped_10s_060w,
-    "Deforestation_00n_080w": clipped_00n_080w,
-    "Deforestation_10s_070w": clipped_10s_070w,
-    "Deforestation_10s_050w": clipped_10s_050w,
-    "Deforestation_00n_060w": clipped_00n_060w,
-    "Deforestation_10n_070w": clipped_10n_070w,
-    "Deforestation_10n_060w": clipped_10n_060w,
-    "Deforestation_00n_050w": clipped_00n_050w,
-    "Deforestation_00n_070w": clipped_00n_070w,
-    "Deforestation_10s_080w": clipped_10s_080w,
-}
-
-# Add sidebar multiselect
-    selected_tiles = st.sidebar.multiselect(
-        "Select deforestation tiles to load:",
-        options=list(hansen_layers.keys()),
-        default=[]  # start with none loaded
-)
-
-# Load only selected layers
-    for name in selected_tiles:
-        img = hansen_layers[name]
-        Map.add_ee_layer(img, {'palette': 'ffffff'}, name)
-
-    # Add mining layer
-    mining_file = ee.Image("projects/mapbiomas-public/assets/brazil/lulc/collection9/mapbiomas_collection90_mined_substance_v1")
-    mining = mining_file.select('mined_substance_2023')
-    mining_masked = mining.updateMask(mining.neq(0))
-    sampled = mining_masked.stratifiedSample(
-        numPoints=500,
-        classBand='mined_substance_2023',
-        region=mining.geometry(),
-        scale=60,
-        geometries=True,
-        seed=42
-    )
-    sampled_amazon = sampled.filterBounds(amazon_geom)
-    palette_dict = ee.Dictionary({
-        102: 'f4a582', 103: 'f4a582', 104: 'f4a582', 108: 'f4a582', 109: 'f4a582',
-        110: 'f4a582', 111: 'f4a582', 114: 'f4a582', 115: 'f4a582', 117: '6019ae',
-        122: '6019ae', 124: '0571b0', 125: '0571b0', 202: 'e66101', 214: 'e66101',
-        215: 'e66101', 217: 'fdb863', 224: 'a62b63', 225: 'a62b63'
-    })
-    def style_feature(f):
-        cls = f.get('mined_substance_2023')
-        color = palette_dict.get(cls, 'ff0000')
-        return f.set('style', {
-            'color': color,
-            'pointSize': 4,
-            'pointShape': 'circle'
-        })
-    styled_sampled = sampled_amazon.map(style_feature)
+@st.cache_resource(show_spinner=False)
+def init_earth_engine() -> None:
+    cfg = st.secrets["earthengine"]
+    credentials = ee.ServiceAccountCredentials(cfg["service_account"], key_data=cfg["private_key"])
+    ee.Initialize(credentials, project=cfg.get("project", PROJECT))
 
 
-    # Add pasture layer
-    pasture = ee.Image('projects/mapbiomas-public/assets/brazil/lulc/collection9/mapbiomas_collection90_pasture_detection_year_v1')
-    vis_params = {
-        'min': 1985,
-        'max': 2022,
-        'palette': [
-            'ffffcc', 'ffeda0', 'fed976', 'feb24c', 'fd8d3c',
-            'fc4e2a', 'e31a1c', 'bd0026', '800026'
-        ]
+def amazon_mask() -> ee.Image:
+    """1 inside the Legal Amazon. Painting is computed per tile, which is much cheaper than clip()."""
+    limits = ee.FeatureCollection(AMAZON_LIMITS)
+    return ee.Image(0).byte().paint(limits, 1).selfMask()
+
+
+def build_layers() -> dict:
+    """name -> (ee object, vis params). Built lazily inside the cached tile function."""
+    inside = amazon_mask()
+    limits = ee.FeatureCollection(AMAZON_LIMITS)
+
+    loss = ee.Image(HANSEN).select("lossyear")
+    loss = loss.updateMask(loss.gt(0)).updateMask(inside)
+
+    lands = ee.FeatureCollection(INDIGENOUS_LANDS).filterBounds(limits.geometry().bounds())
+    lands_img = ee.Image().byte().paint(lands, 1).updateMask(inside)
+    lands_edge = ee.Image().byte().paint(lands, 1, 1)
+
+    pasture = ee.Image(PASTURE).updateMask(inside)
+
+    codes, groups = [], []
+    for i, (_, _, cs) in enumerate(MINING_GROUPS):
+        codes += cs
+        groups += [i + 1] * len(cs)
+    mining = ee.Image(MINING).select(MINING_BAND).remap(codes, groups).selfMask().updateMask(inside)
+    # Mines are a few pixels wide: grow them by 3 pixels of the current zoom so they stay visible zoomed out.
+    mining = mining.focalMax(3, "square", "pixels")
+
+    outside = ee.Image(1).byte().updateMask(inside.unmask(0).Not())
+    border = ee.Image().byte().paint(limits, 1, 2)
+
+    return {
+        "Outside the Legal Amazon": (outside, {"palette": ["6d6d6d"], "opacity": 0.6}),
+        "Indigenous lands": (lands_img, {"palette": ["8baf2c"], "opacity": 0.65}),
+        "Indigenous land borders": (lands_edge, {"palette": ["c5e17a"]}),
+        "Pasture (year first detected)": (pasture, {"min": PASTURE_YEARS[0], "max": PASTURE_YEARS[1],
+                                                   "palette": PASTURE_PALETTE}),
+        "Forest loss 2001-2025 (Hansen)": (loss, {"palette": ["ffffff"]}),
+        "Mining areas 2023": (mining, {"min": 1, "max": len(MINING_GROUPS),
+                                        "palette": [c for _, c, _ in MINING_GROUPS]}),
+        "Legal Amazon border": (border, {"palette": ["000000"]}),
     }
-    #if st.sidebar.checkbox("Show Pasture"):
-    Map.add_ee_layer(pasture, vis_params, "Agriculture Pasture")
-    #if st.sidebar.checkbox("Show Mining Areas"):
-    Map.add_ee_layer(styled_sampled.style(styleProperty='style'), {}, "Mining Areas")
-    Map.add_ee_layer(amazon_mask_style, {}, "Map Mask")
 
-    # Add legend to sidebar
-    legend_html = '''
-    <div style="background-color:white;padding:10px;border-radius:5px; font-size:13px;">
-    <b>Legend for Layers</b><br><br>
-    <b> Basic Layers</b><br>
-    <span style="display:inline-block;width:12px;height:12px;background:#8baf2c;border:1px solid black;"></span> Indigenous Lands<br>
-    <span style="display:inline-block;width:12px;height:12px;background:#ffffff;border:1px solid black;"></span> Deforestation<br><br>
 
-    <b> Mining Activities</b><br>
-    <span style="display:inline-block;width:10px;height:10px;background:#f4a582;border:1px solid black;border-radius:50%;"></span> Industrial Mining – Metals<br>
-    <span style="display:inline-block;width:10px;height:10px;background:#6019ae;border:1px solid black;border-radius:50%;"></span> Industrial Mining – Non-Metal<br>
-    <span style="display:inline-block;width:10px;height:10px;background:#0571b0;border:1px solid black;border-radius:50%;"></span> Industrial Mining – Precious Stones<br>
-    <span style="display:inline-block;width:10px;height:10px;background:#e66101;border:1px solid black;border-radius:50%;"></span> Artisanal Mining – Metals<br>
-    <span style="display:inline-block;width:10px;height:10px;background:#fdb863;border:1px solid black;border-radius:50%;"></span> Artisanal Mining – Non-Metal<br>
-    <span style="display:inline-block;width:10px;height:10px;background:#a62b63;border:1px solid black;border-radius:50%;"></span> Artisanal Mining – Precious Stones<br><br>
+@st.cache_data(ttl=6 * 3600, show_spinner=False)
+def tile_urls() -> dict:
+    """Earth Engine tile URL templates, cached for six hours (Earth Engine keeps them valid longer)."""
+    init_earth_engine()
+    out = {}
+    for name, (obj, vis) in build_layers().items():
+        out[name] = ee.Image(obj).getMapId(vis)["tile_fetcher"].url_format
+    return out
 
-    <b> Pasture</b><br>
-    <span style="display:inline-block;width:12px;height:12px;background:#ffffcc;border:1px solid black;"></span> Pasture from 1990<br>
-    <span style="display:inline-block;width:12px;height:12px;background:#800026;border:1px solid black;"></span> Pasture from 2020<br>
-    </div>
-    '''
+
+DEFAULT_ON = {"Outside the Legal Amazon", "Indigenous lands", "Indigenous land borders", "Pasture (year first detected)",
+              "Mining areas 2023", "Legal Amazon border"}
+
+
+def legend_html() -> str:
+    swatch = ('<span style="display:inline-block;width:12px;height:12px;background:#{c};'
+              'border:1px solid #444;margin-right:6px;vertical-align:-1px;"></span>')
+    dot = ('<span style="display:inline-block;width:10px;height:10px;background:#{c};border:1px solid #444;'
+           'border-radius:50%;margin-right:6px;"></span>')
+    ramp = "linear-gradient(to right, " + ", ".join(f"#{c}" for c in PASTURE_PALETTE) + ")"
+    mining = "".join(f"{dot.format(c=c)}{label}<br>" for label, c, _ in MINING_GROUPS)
+    return f"""
+    <div style="background:#fff;color:#191919;padding:12px;border-radius:6px;font-size:13px;line-height:1.6;">
+      <b>Layers</b><br>
+      {swatch.format(c='8baf2c')}Indigenous lands (FUNAI)<br>
+      {swatch.format(c='ffffff')}Forest loss 2001–2025 (Hansen)<br><br>
+      <b>Pasture, year first detected</b> (MapBiomas)<br>
+      <div style="height:10px;border:1px solid #444;background:{ramp};margin:4px 0 2px;"></div>
+      <div style="display:flex;justify-content:space-between;font-size:12px;color:#666;">
+        <span>{PASTURE_YEARS[0]}</span><span>{PASTURE_YEARS[1]}</span></div><br>
+      <b>Mining areas, 2023</b> (MapBiomas)<br>{mining}
+    </div>"""
+
+
+def main() -> None:
+    st.title("Deforestation in the Brazilian Amazon")
+    st.markdown(
+        "How forest loss, pasture and mining meet the Indigenous lands of the Legal Amazon. "
+        "Turn layers on and off with the control in the top-right corner of the map."
+    )
     with st.sidebar:
-        st.markdown(legend_html, unsafe_allow_html=True)
+        st.markdown(legend_html(), unsafe_allow_html=True)
+        st.caption(
+            "Forest loss is off by default: it covers so much of the south and east that it hides the other layers. "
+            "Mining areas are drawn a few pixels wider than they are so they stay visible when zoomed out."
+        )
 
-    # Show mapstreamlit run app.py
-    Map.to_streamlit(height=700)
-st.success("✅ Map loaded successfully!")
+    with st.spinner("Loading the map layers from Earth Engine…"):
+        try:
+            urls = tile_urls()
+        except Exception as exc:
+            # Never echo the exception text: credential errors can contain the key itself.
+            logging.exception("Earth Engine initialisation or tile request failed")
+            st.error(f"The map layers could not be loaded from Earth Engine ({type(exc).__name__}). "
+                     "Please try again in a few minutes.")
+            st.stop()
+
+    m = leafmap.Map(center=[-6, -56], zoom=5, draw_control=False, measure_control=False)
+    m.add_basemap("CartoDB.DarkMatter")
+    for name, url in urls.items():
+        folium.TileLayer(tiles=url, attr="Google Earth Engine · Hansen/UMD · MapBiomas · FUNAI", name=name,
+                         overlay=True, control=True, show=name in DEFAULT_ON).add_to(m)
+    m.to_streamlit(height=720)
+
+    st.caption(
+        "Data: Hansen et al. Global Forest Change v1.13 (UMD, CC BY 4.0) · MapBiomas Collection 9 pasture and "
+        "mined substance (CC BY 4.0) · FUNAI Indigenous lands · Legal Amazon limits."
+    )
+
+
+main()

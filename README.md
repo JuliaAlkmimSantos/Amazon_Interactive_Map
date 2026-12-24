@@ -1,0 +1,119 @@
+# Deforestation in the Brazilian Amazon: interactive map
+
+**Live app:** https://amazoninteractivemap.streamlit.app/
+
+A Streamlit web map that puts forest loss, pasture and mining next to the Indigenous lands of the Legal Amazon,
+so you can see where the drivers of deforestation press against protected territory. Every layer is rendered
+on demand by Google Earth Engine; the app itself holds no data.
+
+## What it is for
+
+Pasture expansion is the leading driver of forest loss in the Brazilian Amazon, and mining, legal and illegal, is
+a major source of environmental damage and violence, especially in Indigenous territories. The map shows these
+together so you can pick out priority areas for monitoring. It is the step before the
+[Apyterewa NDVI monitor](https://github.com/JuliaAlkmimSantos/Apyterewa_deforestation_analysis), which zooms in on
+one of those areas.
+
+## Layers
+
+| Layer | Source | What it shows |
+|---|---|---|
+| Indigenous lands | FUNAI | Official boundaries, in green |
+| Forest loss 2001–2025 | Hansen et al., Global Forest Change v1.13 (`UMD/hansen/global_forest_change_2025_v1_13`) | Every 30 m pixel that lost tree cover, in white. Off by default, because it hides the other layers |
+| Pasture, year first detected | MapBiomas Collection 9 | Pasture shaded from 1985 (pale yellow) to 2022 (dark red) |
+| Mining areas, 2023 | MapBiomas Collection 9, mined substance | Industrial and artisanal mining, by metals, non-metals and precious stones |
+| Outside the Legal Amazon | Legal Amazon limits | Greyed out |
+
+## Screenshots
+
+The 2025 prototype (before the 2026 rework):
+
+| Indigenous lands, pasture and forest loss | Mining sample and Indigenous lands |
+|---|---|
+| ![Prototype: pasture and loss](figures/prototype_2025/preview_1.png) | ![Prototype: mining points](figures/prototype_2025/preview_2.png) |
+| ![Prototype: loss tiles loaded](figures/prototype_2025/preview_3.png) | ![Prototype: all layers](figures/prototype_2025/preview_4.png) |
+
+## What changed in 2026
+
+The prototype's own "future steps" named the problem: the forest-loss layers were so heavy they had to be loaded
+one tile at a time from a sidebar menu. The rework:
+
+- **Forest loss is one layer.** It uses Earth Engine's catalog copy of Hansen (now v1.13, loss to 2025) instead of
+  11 uploaded tiles, each clipped to the Amazon outline. Earth Engine renders it on demand at every zoom.
+- **Masking is a cheap per-tile operation.** The Legal Amazon outline is painted into a mask instead of
+  `clip()`, which recomputed a complex polygon intersection for every tile.
+- **Mining shows real areas.** The prototype drew a stratified sample of 500 points, which showed where mining
+  types occur but not how much there is. The map now draws the mined areas themselves, widened by three screen
+  pixels so they stay visible when zoomed out.
+- **The pasture legend matches the layer.** It was labelled 1990–2020, but the layer runs 1985–2022.
+- **Faster start, safer errors.** Earth Engine is initialised once and the tile URLs are cached for six hours.
+  Error messages no longer repeat what Earth Engine returned, which could include the credentials.
+
+## Limits
+
+- **Pasture and mining stop in 2022 and 2023.** They come from MapBiomas Collection 9. Collection 10 (to 2024) is
+  out, and moving to it is a next step.
+- **Forest loss is tree-cover loss.** Hansen counts canopy lost to fire as well as clearing (see the Apyterewa
+  project), so white areas are not all deforestation.
+- **Mining is shown wider than it is.** At low zoom the areas are enlarged for visibility. Zoom in for true extent.
+- **It depends on Earth Engine.** If the service account or its project lapses, the map shows an error instead
+  of layers.
+
+## Next steps
+
+- Move pasture and mining to MapBiomas Collection 10 (to 2024).
+- Add numbers to the picture: per Indigenous land, forest loss, pasture and mining area, so priority areas can be
+  ranked rather than eyeballed.
+- A static version (pre-rendered tiles, MapLibre) for the portfolio, so the map loads without Earth Engine.
+
+<details>
+<summary><b>The original project write-up (2025)</b></summary>
+
+**About.** After identifying deforestation across the Amazon, the next step is understanding its causes to support
+prevention and containment efforts. Pasture expansion is the leading driver of forest loss in the Brazilian Amazon.
+At the same time, mining, both legal and illegal, is a major source of environmental damage and violence,
+especially in Indigenous territories. My web map prototype visualizes deforestation alongside Indigenous lands,
+pasture, and mining areas from 1985 to 2023, helping identify priority zones for monitoring and action by allowing
+the user to choose between the available layers.
+
+**Process.** I used the Google Earth Engine API to import and process geospatial data, which I transformed into
+interactive map layers with Geemap, Leafmap and Folium. The first version was scripted in Google Colab, where I
+built the data-processing workflow and the core map functions. I then moved the project to VS Code and made it
+a deployable Streamlit app. To improve readability and loading, I added an HTML legend and loaded the Hansen
+deforestation rasters separately, because they are very heavy. Finally, I published the map online by linking
+GitHub to Streamlit Community Cloud.
+
+**Future steps (2025).** The main problem of the prototype is the deforestation tiles, which are extremely heavy and
+cause loading problems. To optimize the app, I will study how to process them differently, for lighter layers and
+a map that can hold more information.
+
+> **Note (2026):** that problem is solved by the rework above. The layers render on demand from one catalog image.
+
+</details>
+
+## Run it
+
+```bash
+pip install -r requirements.txt
+cp .streamlit/secrets.toml.example .streamlit/secrets.toml   # then fill in the service-account key
+streamlit run app.py
+```
+
+The app needs a Google Cloud service account registered for Earth Engine, with read access to the project that
+holds the Amazon limits and Indigenous lands assets. Its key goes in `.streamlit/secrets.toml` locally (git-ignored)
+or in the app's **Secrets** on Streamlit Community Cloud. Never commit it.
+
+**Deploying on Streamlit Community Cloud:** connect this repository, set the main file to `app.py`, paste the secrets,
+and set the app's sharing to public.
+
+## Data and credits
+
+- Hansen, M. C. et al. 2013. High-Resolution Global Maps of 21st-Century Forest Cover Change. *Science* 342: 850–853.
+  Global Forest Change v1.13, University of Maryland, CC BY 4.0.
+- MapBiomas Project, Collection 9 of the Annual Series of Land Use and Land Cover Maps of Brazil: pasture detection
+  year and mined substance. CC BY 4.0.
+- Indigenous lands: Fundação Nacional dos Povos Indígenas (FUNAI).
+- Basemap: CARTO Dark Matter, © OpenStreetMap contributors.
+- Built with Google Earth Engine, Streamlit, leafmap and folium.
+
+MIT License, see [LICENSE](LICENSE).
