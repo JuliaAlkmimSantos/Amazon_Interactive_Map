@@ -7,6 +7,8 @@ itself holds no data. Credentials come from Streamlit secrets (see .streamlit/se
 """
 from __future__ import annotations
 
+import hashlib
+import inspect
 import logging
 
 import ee
@@ -96,8 +98,12 @@ def build_layers() -> dict:
 
 
 @st.cache_data(ttl=6 * 3600, show_spinner=False)
-def tile_urls() -> dict:
-    """Earth Engine tile URL templates, cached for six hours (Earth Engine keeps them valid longer)."""
+def tile_urls(layers_key: str) -> dict:
+    """Earth Engine tile URL templates, cached for six hours (Earth Engine keeps them valid longer).
+
+    layers_key is a hash of build_layers' source, so editing the layers (order, colours, data) starts a fresh
+    cache. Streamlit Cloud reloads new code without restarting, and the cache would otherwise survive.
+    """
     init_earth_engine()
     out = {}
     for name, (obj, vis) in build_layers().items():
@@ -144,7 +150,7 @@ def main() -> None:
 
     with st.spinner("Loading the map layers from Earth Engine…"):
         try:
-            urls = tile_urls()
+            urls = tile_urls(hashlib.sha1(inspect.getsource(build_layers).encode()).hexdigest())
         except Exception as exc:
             # Never echo the exception text: credential errors can contain the key itself.
             logging.exception("Earth Engine initialisation or tile request failed")
