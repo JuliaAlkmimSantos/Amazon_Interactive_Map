@@ -72,7 +72,7 @@
     {
       "slug": "leafmap",
       "category": "Visualization & Delivery",
-      "how": "Interactive map with layer control, zoom-dependent forest-loss layers, black background and HTML legend."
+      "how": "Interactive map with layer control, zoom-dependent forest-loss layers, hover boxes naming each Indigenous land, and HTML legend."
     },
     {
       "slug": "mapbiomas",

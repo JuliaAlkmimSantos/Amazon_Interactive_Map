@@ -43,7 +43,7 @@ one of those areas.
 
 | Layer | Source | What it shows |
 |---|---|---|
-| Indigenous lands | FUNAI | Official boundaries, in green |
+| Indigenous lands | FUNAI | Official boundaries, in green. Point at one to see its name, peoples, legal phase and area |
 | Forest loss 2001–2025 | Hansen et al., Global Forest Change v1.13 (`UMD/hansen/global_forest_change_2025_v1_13`) | Shaded from black (intact) to white (all tree cover lost). Zoomed out, each ~300 m cell shows the share of it that was lost; from zoom 10 on, the 30 m pixels themselves. Drawn underneath every other layer, as the backdrop |
 | Pasture, year first detected | MapBiomas Collection 9 | Pasture shaded from 1985 (pale yellow) to 2022 (dark red) |
 | Mining areas, 2023 | MapBiomas Collection 9, mined substance | Industrial and artisanal mining, by metals, non-metals and precious stones |
@@ -58,6 +58,10 @@ The app as rebuilt in 2026:
 | Tapajós: the artisanal gold-mining belt between Indigenous lands | Rondônia: Indigenous lands (green) and intact forest (black) amid pasture |
 |---|---|
 | ![Tapajós gold mining](figures/app_2026/map_tapajos_mining.jpg) | ![Rondônia forest loss](figures/app_2026/map_forest_loss_rondonia.jpg) |
+
+Pointing at an Indigenous land names it (here Apyterewa, home of the Parakanã):
+
+![Hover box over Apyterewa: name, peoples, legal phase and area](figures/app_2026/map_hover_apyterewa.jpg)
 
 The 2025 prototype (before the rework):
 
@@ -115,8 +119,12 @@ one tile at a time from a sidebar menu. The rework:
   shows it zoomed out it rounds each averaged cell to 0 or 1, and scattered loss looked like solid white.
   [scripts/export_loss_share.py](scripts/export_loss_share.py) computes once the share of each ~300 m cell that lost
   tree cover and saves it as an Earth Engine asset; the map shows it in greys below zoom 10 and the 30 m pixels above.
-- **A black map that needs no key.** CARTO's dark basemap now returns "API KEY REQUIRED" tiles, so the map has a plain
-  black background with Esri's free place-name layer on top.
+- **A basemap that needs no key.** CARTO's dark basemap now returns "API KEY REQUIRED" tiles, so the map uses Esri's
+  free dark grey canvas and place-name layer.
+- **Name a land by pointing at it.** Each Indigenous land shows its name, peoples, legal phase and area on hover.
+  [scripts/export_indigenous_geojson.py](scripts/export_indigenous_geojson.py) simplifies the same FUNAI outlines to
+  about 1 km into a 0.55 MB file that ships with the app, so it adds no Earth Engine call. The uploaded asset had lost
+  its accents ("Tik�na"), so names and peoples come from FUNAI's own server, matched on each land's code.
 - **The pasture legend matches the layer.** It was labelled 1990–2020, but the layer runs 1985–2022.
 - **Faster start, safer errors.** Earth Engine is initialised once and the tile URLs are cached for six hours.
   Error messages no longer repeat what Earth Engine returned, which could include the credentials.

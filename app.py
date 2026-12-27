@@ -9,7 +9,9 @@ from __future__ import annotations
 
 import hashlib
 import inspect
+import json
 import logging
+from pathlib import Path
 
 import ee
 import folium
@@ -31,10 +33,13 @@ HANSEN = "UMD/hansen/global_forest_change_2025_v1_13"                  # forest 
 LOSS_SHARE = f"projects/{PROJECT}/assets/hansen_loss_pct_300m_v1_13"
 LOSS_DETAIL_ZOOM = 10   # from this zoom on, show the 30 m loss pixels themselves
 LOSS_OPACITY = 1.0
-BASEMAP = "black"       # "black" (plain black, Esri labels on top) or "grey" (Esri dark grey canvas)
+BASEMAP = "grey"        # "grey" (Esri dark grey canvas) or "black" (plain black, Esri labels on top)
 PASTURE = "projects/mapbiomas-public/assets/brazil/lulc/collection9/mapbiomas_collection90_pasture_detection_year_v1"
 MINING = "projects/mapbiomas-public/assets/brazil/lulc/collection9/mapbiomas_collection90_mined_substance_v1"
 MINING_BAND = "mined_substance_2023"
+# The same FUNAI polygons simplified to ~1 km, with names fixed from FUNAI, for the hover boxes.
+# Made by scripts/export_indigenous_geojson.py and shipped with the app, so it costs no Earth Engine call.
+INDIGENOUS_HOVER = Path(__file__).parent / "data" / "indigenous_lands.geojson"
 
 PASTURE_YEARS = (1985, 2022)
 PASTURE_PALETTE = ["ffffcc", "ffeda0", "fed976", "feb24c", "fd8d3c", "fc4e2a", "e31a1c", "bd0026", "800026"]
@@ -108,6 +113,24 @@ def build_layers() -> dict:
 LOSS_DETAIL = "Forest loss, 30 m detail"  # drawn with the forest-loss layer, not a separate toggle
 
 
+@st.cache_data(show_spinner=False)
+def indigenous_hover() -> dict:
+    return json.loads(INDIGENOUS_HOVER.read_text(encoding="utf-8"))
+
+
+def add_indigenous_hover(group: folium.FeatureGroup) -> None:
+    """Invisible outlines that show a box with the land's name, peoples, phase and area on hover."""
+    folium.GeoJson(
+        indigenous_hover(),
+        name="Indigenous land names",
+        style_function=lambda _: {"fillColor": "#000", "fillOpacity": 0, "color": "#000", "weight": 0},
+        highlight_function=lambda _: {"color": "#ffffff", "weight": 2, "fillOpacity": 0.1, "fillColor": "#ffffff"},
+        tooltip=folium.GeoJsonTooltip(fields=["name", "peoples", "phase", "area"],
+                                      aliases=["Indigenous land", "Peoples", "Phase", "Area"], sticky=True),
+        smooth_factor=1.5,
+    ).add_to(group)
+
+
 @st.cache_data(ttl=6 * 3600, show_spinner=False)
 def tile_urls(layers_key: str) -> dict:
     """Earth Engine tile URL templates, cached for six hours (Earth Engine keeps them valid longer).
@@ -160,7 +183,8 @@ def main() -> None:
         st.caption(
             "Forest loss sits underneath every other layer. Zoomed out, each grey cell shows the share of its area that "
             "lost tree cover; from zoom level 10 on you see the 30 m loss pixels themselves. "
-            "Mining areas are drawn a few pixels wider than they are so they stay visible when zoomed out."
+            "Mining areas are drawn a few pixels wider than they are so they stay visible when zoomed out. "
+            "Point at an Indigenous land to see its name, peoples, legal phase and area."
         )
 
     with st.spinner("Loading the map layers from Earth Engine…"):
@@ -193,6 +217,13 @@ def main() -> None:
             folium.TileLayer(tiles=url, attr=ee_attr, max_zoom=LOSS_DETAIL_ZOOM - 1, opacity=LOSS_OPACITY).add_to(group)
             folium.TileLayer(tiles=urls[LOSS_DETAIL], attr=ee_attr, min_zoom=LOSS_DETAIL_ZOOM,
                              opacity=LOSS_OPACITY).add_to(group)
+            group.add_to(m)
+            continue
+        if name == "Indigenous lands":
+            # Same toggle for the painted lands and their hover boxes.
+            group = folium.FeatureGroup(name=name, overlay=True, control=True, show=name in DEFAULT_ON)
+            folium.TileLayer(tiles=url, attr=ee_attr).add_to(group)
+            add_indigenous_hover(group)
             group.add_to(m)
             continue
         folium.TileLayer(tiles=url, attr=ee_attr, name=name, overlay=True, control=True,
