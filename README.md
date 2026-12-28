@@ -77,7 +77,7 @@ The 2025 prototype (before the rework):
 | 1. Static maps | 2025 | QGIS | Cartography: layer order, legends, scale bars, and how the choice of boundary changes the story |
 | 2. Notebook web map | 2025 | Earth Engine, ipyleaflet, GitHub Pages | Putting Earth Engine layers on an interactive map; the exported page stopped working when its Earth Engine tile links expired |
 | 3. Streamlit prototype | 2025 | Earth Engine, leafmap, Streamlit Cloud | Deploying a live app with secrets; adding pasture and mining as drivers of loss |
-| 4. Review | 2026 | Same stack | Rendering on demand instead of loading heavy layers; drawing data so it says what it means (loss as a share, pasture by age); hover names; numbers to back the map |
+| 4. Review | 2026 | Same stack | Rendering on demand instead of loading heavy layers; drawing loss as a share and pasture by age; names on hover; numbers behind the map |
 
 ### Step 1: the QGIS maps (2025)
 
@@ -105,48 +105,48 @@ See the prototype screenshots above and the original write-up at the end of this
 
 ### Step 4: the 2026 review
 
-I came back to the prototype a year later with two questions: why was it so slow, and does the map say what I
-meant it to say? Everything below came out of those two questions. The stack is the same (Earth Engine, leafmap,
-Streamlit); what changed is how the layers are made and drawn.
+A year later I opened the prototype again. It was slow, and some of what it showed came from how the data was
+drawn rather than from the data. This is what I changed. The stack is the same (Earth Engine, leafmap,
+Streamlit); the layers are made and drawn differently.
 
-**Making it fast.** The prototype's forest-loss layer was eleven uploaded tiles, each clipped to the Amazon
-outline, so heavy that they had to be loaded one at a time from a sidebar menu.
+**Speed.** The prototype's forest-loss layer was eleven uploaded tiles, each clipped to the Amazon outline, so
+heavy that they had to be loaded one at a time from a sidebar menu.
 
-- Forest loss is now one layer from Earth Engine's own copy of Hansen (v1.13, loss to 2025), rendered on demand
+- Forest loss is now one layer, from Earth Engine's own copy of Hansen (v1.13, loss to 2025), rendered on demand
   at every zoom.
 - The Legal Amazon outline is painted into a mask instead of `clip()`, which recomputed a polygon intersection for
   every tile.
-- Earth Engine is initialised once and the tile URLs are cached for six hours; the cache is keyed on the layer
-  code, so a redeploy cannot serve stale layers.
+- Earth Engine is initialised once and the tile URLs are cached for six hours. The cache is keyed on the layer
+  code, so a redeploy does not serve old layers.
 - Error messages no longer repeat what Earth Engine returned, which could include the credentials.
 
-**Making it honest.** Several things the prototype showed were artefacts of how the data was drawn.
+**What the layers show.**
 
 - *Forest loss as a share, not speckle.* Hansen's loss band is 0/1, and when Earth Engine shows it zoomed out it
   rounds each averaged cell to 0 or 1, so scattered loss looked like solid white.
   [scripts/export_loss_share.py](scripts/export_loss_share.py) computes once the share of each ~300 m cell that lost
   tree cover and saves it as an asset; the map shows it in greys below zoom 10 and the 30 m pixels above.
-- *Old pasture fades, new pasture stands out.* Pasture is drawn with an opacity that follows the year it was first
-  detected, from faint for 1985 to solid for 2022, so the deforestation front reads as the dark red edge and the
-  old core lets the forest-loss shading show through. The legend fades the same way.
-- *Mining shows real areas.* The prototype drew a stratified sample of 500 points, which showed where mining types
-  occur but not how much there is. The map now draws the mined areas themselves, widened by three screen pixels so
-  they stay visible zoomed out, with a dark ring so they read on top of the pasture colours.
-- *The pasture legend matches the layer.* It was labelled 1990–2020, but the layer runs 1985–2022.
+- *Pasture by age.* Pasture is drawn with an opacity that follows the year it was first detected, faint for 1985
+  and solid for 2022. The newest clearing is the dark red edge, and the forest-loss shading shows through the old
+  core. The legend fades the same way.
+- *Mining as areas.* The prototype drew a stratified sample of 500 points, which showed where mining types occur
+  but not how much there is. The map now draws the mined areas, widened by three screen pixels so they stay visible
+  zoomed out, with a dark ring so they read on top of the pasture colours.
+- *The pasture legend matches the layer.* It was labelled 1990–2020; the layer runs 1985–2022.
 
-**Making it readable.**
+**Reading the map.**
 
-- *Name a land by pointing at it.* Each Indigenous land shows its name, peoples, legal phase and area on hover.
+- *Names on hover.* Each Indigenous land shows its name, peoples, legal phase and area when you point at it.
   [scripts/export_indigenous_geojson.py](scripts/export_indigenous_geojson.py) simplifies the same FUNAI outlines to
   about 1 km into a 0.55 MB file that ships with the app, so it adds no Earth Engine call. The uploaded asset had
   lost its accents ("Tik�na"), so names and peoples come from FUNAI's own server, matched on each land's code.
-- *Quieter outlines.* Indigenous lands keep a thin border in a darker green, visible when zoomed in, instead of the
-  pale line that made them look cut out.
-- *A basemap that needs no key.* CARTO's dark basemap now returns "API KEY REQUIRED" tiles, so the map uses Esri's
-  free dark grey canvas and place-name layer.
+- *Outlines.* Indigenous lands keep a thin border in a darker green, visible when zoomed in, instead of the pale
+  line that made them look cut out.
+- *Basemap.* CARTO's dark basemap now returns "API KEY REQUIRED" tiles, so the map uses Esri's free dark grey
+  canvas and place-name layer.
 
-**And some numbers.** [scripts/indigenous_share.py](scripts/indigenous_share.py) sums forest and loss inside and
-outside Indigenous lands, which is where the figures at the top of this page come from.
+**Numbers.** [scripts/indigenous_share.py](scripts/indigenous_share.py) sums forest and loss inside and outside
+Indigenous lands; the figures at the top of this page come from it.
 
 ## Limits
 
