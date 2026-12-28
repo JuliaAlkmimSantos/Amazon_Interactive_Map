@@ -42,6 +42,7 @@ MINING_BAND = "mined_substance_2023"
 INDIGENOUS_HOVER = Path(__file__).parent / "data" / "indigenous_lands.geojson"
 
 PASTURE_YEARS = (1985, 2022)
+PASTURE_MIN_OPACITY = 0.15  # opacity of the oldest pasture; the newest is fully opaque
 PASTURE_PALETTE = ["ffffcc", "ffeda0", "fed976", "feb24c", "fd8d3c", "fc4e2a", "e31a1c", "bd0026", "800026"]
 
 # MapBiomas mined-substance codes grouped as in the 2025 prototype: (label, colour, codes)
@@ -80,7 +81,12 @@ def build_layers() -> dict:
     lands_img = ee.Image().byte().paint(lands, 1).updateMask(inside)
     lands_edge = ee.Image().byte().paint(lands, 1, 1)
 
-    pasture = ee.Image(PASTURE).updateMask(inside)
+    # Older pasture fades out: opacity rises from PASTURE_MIN_OPACITY for the first year to 1 for the last.
+    pasture_year = ee.Image(PASTURE)
+    span = PASTURE_YEARS[1] - PASTURE_YEARS[0]
+    age_alpha = (pasture_year.subtract(PASTURE_YEARS[0]).divide(span).clamp(0, 1)
+                 .multiply(1 - PASTURE_MIN_OPACITY).add(PASTURE_MIN_OPACITY))
+    pasture = pasture_year.updateMask(inside.multiply(age_alpha))
 
     codes, groups = [], []
     for i, (_, _, cs) in enumerate(MINING_GROUPS):
@@ -102,7 +108,7 @@ def build_layers() -> dict:
         LOSS_DETAIL: (loss_detail, {"min": 0, "max": 1, "palette": ["000000", "ffffff"]}),
         "Outside the Legal Amazon": (outside, {"palette": ["6d6d6d"], "opacity": 0.6}),
         "Indigenous lands": (lands_img, {"palette": ["8baf2c"], "opacity": 0.65}),
-        "Indigenous land borders": (lands_edge, {"palette": ["c5e17a"]}),
+        "Indigenous land borders": (lands_edge, {"palette": ["3f5a10"]}),
         "Pasture (year first detected)": (pasture, {"min": PASTURE_YEARS[0], "max": PASTURE_YEARS[1],
                                                    "palette": PASTURE_PALETTE}),
         "Mining areas 2023": (mining, {}),  # already an RGB image (colours plus ring)
@@ -154,7 +160,10 @@ def legend_html() -> str:
               'border:1px solid #444;margin-right:6px;vertical-align:-1px;"></span>')
     dot = ('<span style="display:inline-block;width:10px;height:10px;background:#{c};border:1px solid #444;'
            'border-radius:50%;margin-right:6px;"></span>')
-    ramp = "linear-gradient(to right, " + ", ".join(f"#{c}" for c in PASTURE_PALETTE) + ")"
+    n = len(PASTURE_PALETTE) - 1
+    stops = [f"rgba({int(c[0:2], 16)},{int(c[2:4], 16)},{int(c[4:6], 16)},"
+             f"{PASTURE_MIN_OPACITY + (1 - PASTURE_MIN_OPACITY) * i / n:.2f})" for i, c in enumerate(PASTURE_PALETTE)]
+    ramp = "linear-gradient(to right, " + ", ".join(stops) + ")"
     mining = "".join(f"{dot.format(c=c)}{label}<br>" for label, c, _ in MINING_GROUPS)
     return f"""
     <div style="background:#fff;color:#191919;padding:12px;border-radius:6px;font-size:13px;line-height:1.6;">
@@ -184,7 +193,7 @@ def main() -> None:
             "Forest loss sits underneath every other layer. Zoomed out, each grey cell shows the share of its area that "
             "lost tree cover; from zoom level 10 on you see the 30 m loss pixels themselves. "
             "Mining areas are drawn a few pixels wider than they are so they stay visible when zoomed out. "
-            "Point at an Indigenous land to see its name, peoples, legal phase and area."
+            "Older pasture is drawn fainter than newer pasture. Point at an Indigenous land to see its name, peoples, legal phase and area."
         )
 
     with st.spinner("Loading the map layers from Earth Engine…"):

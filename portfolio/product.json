@@ -47,7 +47,7 @@
     },
     {
       "src": "figures/app_2026/map_forest_loss_rondonia.jpg",
-      "caption": "Rondônia: Indigenous lands (green) and intact forest (black) amid pasture."
+      "caption": "Rondônia: Indigenous lands (green) and intact forest (black) amid pasture; the oldest pasture is drawn faintest."
     },
     {
       "src": "figures/qgis_2025/01_deforestation_legal_amazon.jpg",
@@ -72,7 +72,7 @@
     {
       "slug": "leafmap",
       "category": "Visualization & Delivery",
-      "how": "Interactive map with layer control, zoom-dependent forest-loss layers, hover boxes naming each Indigenous land, and HTML legend."
+      "how": "Interactive map with layer control, zoom-dependent forest-loss layers, pasture fading with age, hover boxes naming each Indigenous land, and HTML legend."
     },
     {
       "slug": "mapbiomas",

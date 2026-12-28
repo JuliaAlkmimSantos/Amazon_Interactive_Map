@@ -45,7 +45,7 @@ one of those areas.
 |---|---|---|
 | Indigenous lands | FUNAI | Official boundaries, in green. Point at one to see its name, peoples, legal phase and area |
 | Forest loss 2001–2025 | Hansen et al., Global Forest Change v1.13 (`UMD/hansen/global_forest_change_2025_v1_13`) | Shaded from black (intact) to white (all tree cover lost). Zoomed out, each ~300 m cell shows the share of it that was lost; from zoom 10 on, the 30 m pixels themselves. Drawn underneath every other layer, as the backdrop |
-| Pasture, year first detected | MapBiomas Collection 9 | Pasture shaded from 1985 (pale yellow) to 2022 (dark red) |
+| Pasture, year first detected | MapBiomas Collection 9 | Pasture shaded from 1985 (pale yellow) to 2022 (dark red); older pasture is drawn fainter, so the newest clearing stands out |
 | Mining areas, 2023 | MapBiomas Collection 9, mined substance | Industrial and artisanal mining, by metals, non-metals and precious stones |
 | Outside the Legal Amazon | Legal Amazon limits | Greyed out |
 
@@ -55,7 +55,7 @@ The app as rebuilt in 2026:
 
 ![The whole Legal Amazon: intact forest in black, forest loss shaded grey to white, Indigenous lands in green, pasture by year first detected, and mining areas ringed in black](figures/app_2026/map_overview.jpg)
 
-| Tapajós: the artisanal gold-mining belt between Indigenous lands | Rondônia: Indigenous lands (green) and intact forest (black) amid pasture |
+| Tapajós: the artisanal gold-mining belt between Indigenous lands | Rondônia: Indigenous lands (green) and intact forest (black) amid pasture; old pasture faint, new pasture solid |
 |---|---|
 | ![Tapajós gold mining](figures/app_2026/map_tapajos_mining.jpg) | ![Rondônia forest loss](figures/app_2026/map_forest_loss_rondonia.jpg) |
 
@@ -77,7 +77,7 @@ The 2025 prototype (before the rework):
 | 1. Static maps | 2025 | QGIS | Cartography: layer order, legends, scale bars, and how the choice of boundary changes the story |
 | 2. Notebook web map | 2025 | Earth Engine, ipyleaflet, GitHub Pages | Putting Earth Engine layers on an interactive map; the exported page stopped working when its Earth Engine tile links expired |
 | 3. Streamlit prototype | 2025 | Earth Engine, leafmap, Streamlit Cloud | Deploying a live app with secrets; adding pasture and mining as drivers of loss |
-| 4. Rework | 2026 | Same stack | Rendering on demand instead of loading heavy layers, caching, and safe error handling |
+| 4. Review | 2026 | Same stack | Rendering on demand instead of loading heavy layers; drawing data so it says what it means (loss as a share, pasture by age); hover names; numbers to back the map |
 
 ### Step 1: the QGIS maps (2025)
 
@@ -103,31 +103,50 @@ it into an app avoids this: the app asks Earth Engine for fresh links when it st
 
 See the prototype screenshots above and the original write-up at the end of this page.
 
-### Step 4: what changed in when revisited 2026
+### Step 4: the 2026 review
 
-The problem: the forest-loss layers were so heavy they had to be loaded
-one tile at a time from a sidebar menu. The rework:
+I came back to the prototype a year later with two questions: why was it so slow, and does the map say what I
+meant it to say? Everything below came out of those two questions. The stack is the same (Earth Engine, leafmap,
+Streamlit); what changed is how the layers are made and drawn.
 
-- **Forest loss is one layer.** It uses Earth Engine's catalog copy of Hansen (now v1.13, loss to 2025) instead of
-  11 uploaded tiles, each clipped to the Amazon outline. Earth Engine renders it on demand at every zoom.
-- **Masking is a cheap per-tile operation.** The Legal Amazon outline is painted into a mask instead of
-  `clip()`, which recomputed a complex polygon intersection for every tile.
-- **Mining shows real areas.** The prototype drew a stratified sample of 500 points, which showed where mining
-  types occur but not how much there is. The map now draws the mined areas themselves, widened by three screen
-  pixels so they stay visible when zoomed out, with a dark ring so they read on top of the pasture colours.
-- **Forest loss as a share, not speckle.** Hansen's loss band is 0/1 stored as whole numbers, so when Earth Engine
-  shows it zoomed out it rounds each averaged cell to 0 or 1, and scattered loss looked like solid white.
+**Making it fast.** The prototype's forest-loss layer was eleven uploaded tiles, each clipped to the Amazon
+outline, so heavy that they had to be loaded one at a time from a sidebar menu.
+
+- Forest loss is now one layer from Earth Engine's own copy of Hansen (v1.13, loss to 2025), rendered on demand
+  at every zoom.
+- The Legal Amazon outline is painted into a mask instead of `clip()`, which recomputed a polygon intersection for
+  every tile.
+- Earth Engine is initialised once and the tile URLs are cached for six hours; the cache is keyed on the layer
+  code, so a redeploy cannot serve stale layers.
+- Error messages no longer repeat what Earth Engine returned, which could include the credentials.
+
+**Making it honest.** Several things the prototype showed were artefacts of how the data was drawn.
+
+- *Forest loss as a share, not speckle.* Hansen's loss band is 0/1, and when Earth Engine shows it zoomed out it
+  rounds each averaged cell to 0 or 1, so scattered loss looked like solid white.
   [scripts/export_loss_share.py](scripts/export_loss_share.py) computes once the share of each ~300 m cell that lost
-  tree cover and saves it as an Earth Engine asset; the map shows it in greys below zoom 10 and the 30 m pixels above.
-- **A basemap that needs no key.** CARTO's dark basemap now returns "API KEY REQUIRED" tiles, so the map uses Esri's
-  free dark grey canvas and place-name layer.
-- **Name a land by pointing at it.** Each Indigenous land shows its name, peoples, legal phase and area on hover.
+  tree cover and saves it as an asset; the map shows it in greys below zoom 10 and the 30 m pixels above.
+- *Old pasture fades, new pasture stands out.* Pasture is drawn with an opacity that follows the year it was first
+  detected, from faint for 1985 to solid for 2022, so the deforestation front reads as the dark red edge and the
+  old core lets the forest-loss shading show through. The legend fades the same way.
+- *Mining shows real areas.* The prototype drew a stratified sample of 500 points, which showed where mining types
+  occur but not how much there is. The map now draws the mined areas themselves, widened by three screen pixels so
+  they stay visible zoomed out, with a dark ring so they read on top of the pasture colours.
+- *The pasture legend matches the layer.* It was labelled 1990–2020, but the layer runs 1985–2022.
+
+**Making it readable.**
+
+- *Name a land by pointing at it.* Each Indigenous land shows its name, peoples, legal phase and area on hover.
   [scripts/export_indigenous_geojson.py](scripts/export_indigenous_geojson.py) simplifies the same FUNAI outlines to
-  about 1 km into a 0.55 MB file that ships with the app, so it adds no Earth Engine call. The uploaded asset had lost
-  its accents ("Tik�na"), so names and peoples come from FUNAI's own server, matched on each land's code.
-- **The pasture legend matches the layer.** It was labelled 1990–2020, but the layer runs 1985–2022.
-- **Faster start, safer errors.** Earth Engine is initialised once and the tile URLs are cached for six hours.
-  Error messages no longer repeat what Earth Engine returned, which could include the credentials.
+  about 1 km into a 0.55 MB file that ships with the app, so it adds no Earth Engine call. The uploaded asset had
+  lost its accents ("Tik�na"), so names and peoples come from FUNAI's own server, matched on each land's code.
+- *Quieter outlines.* Indigenous lands keep a thin border in a darker green, visible when zoomed in, instead of the
+  pale line that made them look cut out.
+- *A basemap that needs no key.* CARTO's dark basemap now returns "API KEY REQUIRED" tiles, so the map uses Esri's
+  free dark grey canvas and place-name layer.
+
+**And some numbers.** [scripts/indigenous_share.py](scripts/indigenous_share.py) sums forest and loss inside and
+outside Indigenous lands, which is where the figures at the top of this page come from.
 
 ## Limits
 
